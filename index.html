@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deola Intelligence — Inteligência de Demanda com IA</title>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  color-scheme: light;
+  --surface-1:      #fcfcfb; 
+  --surface-2:      #ffffff;
+  --page-plane:     #f9f9f7;
+  --text-primary:   #0b0b0b;
+  --text-secondary: #52514e;
+  --muted:          #898781;
+  --grid:           #e1e0d9;
+  --baseline:       #c3c2b7;
+  --border:         rgba(11,11,11,0.10);
+  --good-text:      #006300;
+
+  --series-1: #2a78d6; /* blue */
+  --series-2: #eb6834; /* orange */
+  --series-3: #1baf7a; /* aqua */
+  --series-4: #eda100; /* yellow */
+  --series-5: #e87ba4; /* magenta */
+  --series-6: #008300; /* green */
+  --series-7: #4a3aa7; /* violet */
+  --series-8: #e34948; /* red */
+
+  --seq-100:#cde2fb; --seq-150:#b7d3f6; --seq-200:#9ec5f4; --seq-250:#86b6ef;
+  --seq-300:#6da7ec; --seq-350:#5598e7; --seq-400:#3987e5; --seq-450:#2a78d6;
+  --seq-500:#256abf; --seq-550:#1c5cab; --seq-600:#184f95; --seq-650:#104281; --seq-700:#0d366b;
+
+  --div-pos: #2a78d6; --div-neg:#e34948; --div-mid:#f0efec;
+
+  --status-good:#0ca30c; --status-warning:#fab219; --status-serious:#ec835a; --status-critical:#d03b3b;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface-1:      #1a1a19;
+  --surface-2:      #212120;
+  --page-plane:     #0d0d0d;
+  --text-primary:   #ffffff;
+  --text-secondary: #c3c2b7;
+  --muted:          #898781;
+  --grid:           #2c2c2a;
+  --baseline:       #383835;
+  --border:         rgba(255,255,255,0.10);
+  --good-text:      #0ca30c;
+
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+
+  --div-pos:#3987e5; --div-neg:#e66767; --div-mid:#383835;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--page-plane);
+  color:var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+
+/* ============ BACKDROP GLOW (AI feel) ============ */
+.glow-field{
+  position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+}
+.glow{
+  position:absolute; border-radius:50%; filter:blur(90px); opacity:.35;
+}
+[data-theme="light"] .glow{opacity:.22;}
+.glow-a{ width:520px;height:520px; top:-160px; left:-120px; background:var(--series-1);}
+.glow-b{ width:460px;height:460px; top:60px; right:-140px; background:var(--series-7);}
+.glow-c{ width:420px;height:420px; bottom:-180px; left:35%; background:var(--series-3);}
+
+/* ============ LAYOUT SHELL ============ */
+.app{position:relative; z-index:1; max-width:1220px; margin:0 auto; padding:20px 24px 80px;}
+
+.topbar{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:14px 4px 20px;
+}
+.brand{display:flex; align-items:center; gap:12px;}
+.brand-mark{
+  width:40px;height:40px;border-radius:12px;
+  background:linear-gradient(135deg, var(--series-1), var(--series-7));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700; color:#fff; font-size:16px; letter-spacing:-0.5px;
+  box-shadow:0 4px 18px rgba(58,135,229,.35);
+}
+.brand-text h1{font-size:16px; margin:0; font-weight:700; letter-spacing:.2px;}
+.brand-text p{font-size:12px; margin:1px 0 0; color:var(--text-secondary);}
+.top-actions{display:flex; align-items:center; gap:10px;}
+.demo-chip{
+  display:flex; align-items:center; gap:6px;
+  font-size:11px; font-weight:600; letter-spacing:.4px; text-transform:uppercase;
+  color:var(--series-4); background:rgba(237,161,0,.12);
+  border:1px solid rgba(237,161,0,.35); padding:6px 10px; border-radius:999px;
+}
+.demo-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--series-4);}
+.theme-toggle{
+  width:36px;height:36px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface-2); color:var(--text-primary); cursor:pointer;
+  display:flex;align-items:center;justify-content:center; font-size:16px;
+}
+.theme-toggle:hover{border-color:var(--series-1);}
+
+/* Tabs */
+.tabs{
+  display:flex; gap:4px; padding:5px; border-radius:14px;
+  background:var(--surface-1); border:1px solid var(--border);
+  width:fit-content; margin-bottom:22px; overflow-x:auto;
+}
+.tab-btn{
+  border:none; background:transparent; color:var(--text-secondary);
+  font-size:13px; font-weight:600; padding:9px 16px; border-radius:10px;
+  cursor:pointer; white-space:nowrap; transition:.15s;
+}
+.tab-btn:hover{color:var(--text-primary);}
+.tab-btn.active{
+  background:linear-gradient(135deg, var(--series-1), var(--series-7));
+  color:#fff;
+}
+
+/* Filter row */
+.filters{
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:22px;
+}
+.filter-select, .filter-preset{
+  font-size:12.5px; font-weight:600; color:var(--text-primary);
+  background:var(--surface-1); border:1px solid var(--border);
+  padding:8px 12px; border-radius:9px; cursor:pointer;
+}
+.preset-row{display:flex; gap:6px; background:var(--surface-1); border:1px solid var(--border); padding:4px; border-radius:10px;}
+.preset-row button{
+  border:none; background:transparent; color:var(--text-secondary); font-size:12px; font-weight:600;
+  padding:7px 11px; border-radius:7px; cursor:pointer;
+}
+.preset-row button.active{background:var(--series-1); color:#fff;}
+.filter-spacer{flex:1;}
+.filter-hint{font-size:12px; color:var(--muted);}
+
+/* Cards / grid */
+.grid{display:grid; grid-template-columns:repeat(12,1fr); gap:16px;}
+.card{
+  grid-column:span 12;
+  background:var(--surface-1);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:18px 20px 20px;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:""; position:absolute; inset:0 0 auto 0; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+}
+[data-theme="light"] .card::before{ background:linear-gradient(90deg, transparent, rgba(0,0,0,.08), transparent);}
+.card-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:6px;}
+.card-title{font-size:14px; font-weight:700; margin:0 0 2px;}
+.card-sub{font-size:12px; color:var(--text-secondary); margin:0;}
+.card-tools{display:flex; gap:8px; align-items:center;}
+.tbl-toggle{
+  font-size:11px; font-weight:600; color:var(--text-secondary);
+  background:transparent; border:1px solid var(--border); padding:5px 10px; border-radius:7px; cursor:pointer;
+}
+.tbl-toggle:hover{color:var(--text-primary); border-color:var(--series-1);}
+
+.col-4{grid-column:span 4;} .col-6{grid-column:span 6;} .col-8{grid-column:span 8;} .col-12{grid-column:span 12;}
+@media (max-width:900px){ .col-4,.col-6,.col-8{grid-column:span 12;} }
+
+/* Stat tile */
+.stat-value{font-size:30px; font-weight:700; letter-spacing:-.5px; margin:6px 0 4px; font-variant-numeric:proportional-nums;}
+.stat-row{display:flex; align-items:baseline; gap:8px;}
+.delta{font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; gap:3px;}
+.delta.up{color:var(--good-text);}
+.delta.down{color:var(--series-8);}
+.spark{margin-top:10px; display:block;}
+
+/* insight cards */
+.insight{
+  display:flex; gap:12px; align-items:flex-start;
+  padding:14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);
+}
+.insight .ic{
+  width:34px;height:34px;border-radius:9px; flex:none;
+  display:flex;align-items:center;justify-content:center; font-size:16px;
+}
+.insight h4{margin:0 0 4px; font-size:13px;}
+.insight p{margin:0; font-size:12.5px; color:var(--text-secondary); line-height:1.45;}
+.insight .tag{
+  display:inline-block; margin-top:8px; font-size:10.5px; font-weight:700; letter-spacing:.3px;
+  padding:3px 8px; border-radius:999px; text-transform:uppercase;
+}
+
+/* legend */
+.legend{display:flex; flex-wrap:wrap; gap:14px; margin-top:12px;}
+.legend-item{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary); cursor:pointer; user-select:none;}
+.legend-swatch{width:10px;height:10px;border-radius:3px;}
+.legend-item.off{opacity:.35;}
+
+/* tooltip */
+#tooltip{
+  position:fixed; pointer-events:none; z-index:50;
+  background:var(--surface-2); border:1px solid var(--border); border-radius:10px;
+  padding:9px 12px; font-size:12px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+  opacity:0; transform:translate(-9999px,-9999px); transition:opacity .08s;
+  max-width:230px;
+}
+#tooltip .tt-title{font-weight:700; color:var(--text-primary); margin-bottom:4px;}
+#tooltip .tt-row{display:flex; align-items:center; gap:6px; color:var(--text-secondary);}
+#tooltip .tt-key{width:10px;height:2px; flex:none;}
+#tooltip .tt-val{color:var(--text-primary); font-weight:700; margin-left:auto;}
+
+/* table view */
+.chart-table{width:100%; border-collapse:collapse; font-size:12.5px; display:none;}
+.chart-table th,.chart-table td{ text-align:left; padding:7px 8px; border-bottom:1px solid var(--grid); }
+.chart-table th{color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.3px;}
+.chart-table td{font-variant-numeric:tabular-nums;}
+
+/* slider */
+.slider-wrap{display:flex; align-items:center; gap:16px; margin:8px 0 4px;}
+input[type=range]{
+  -webkit-appearance:none; flex:1; height:6px; border-radius:999px;
+  background:linear-gradient(90deg, var(--seq-200), var(--series-2));
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:20px;height:20px;border-radius:50%;
+  background:#fff; border:4px solid var(--series-1); cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.3);
+}
+.temp-readout{font-size:26px; font-weight:700; min-width:78px; text-align:right;}
+
+.section-lead{color:var(--text-secondary); font-size:13px; margin:0 0 16px; max-width:680px;}
+.tabpanel{display:none;}
+.tabpanel.active{display:block;}
+
+.compare{display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:stretch;}
+@media (max-width:760px){.compare{grid-template-columns:1fr;}}
+.compare .side{background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:18px;}
+.compare .vs{align-self:center; font-size:12px; font-weight:700; color:var(--muted);}
+.compare h3{margin:0 0 10px; font-size:14px;}
+.compare ul{margin:0; padding-left:18px; font-size:12.5px; color:var(--text-secondary); line-height:1.7;}
+.compare .side.win{border-color:var(--series-1); box-shadow:0 0 0 1px var(--series-1) inset;}
+.pill{display:inline-block; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:999px; letter-spacing:.3px;}
+
+.chip{display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600; padding:8px 13px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); color:var(--text-secondary);}
+.chip .chip-dot{width:7px;height:7px;border-radius:50%; flex:none;}
+
+footer.note{margin-top:30px; text-align:center; font-size:11.5px; color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="glow-field"><div class="glow glow-a"></div><div class="glow glow-b"></div><div class="glow glow-c"></div></div>
+<div id="tooltip"></div>
+
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">D</div>
+      <div class="brand-text">
+        <h1>Deola Intelligence</h1>
+        <p>Previsão de demanda com IA · dados dos totens de autoatendimento</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="demo-chip"><span class="dot"></span>Demonstração · dados ilustrativos</span>
+      <button class="theme-toggle" id="themeToggle" title="Alternar tema" aria-label="Alternar tema">☀️</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="geral">Visão Geral</button>
+    <button class="tab-btn" data-tab="produtos">Produtos</button>
+    <button class="tab-btn" data-tab="operacao">Operação</button>
+    <button class="tab-btn" data-tab="ia">IA Preditiva</button>
+    <button class="tab-btn" data-tab="comparativo">Por que dados, não "mais um app"</button>
+  </div>
+
+  <div class="filters">
+    <select class="filter-select" id="filialSelect">
+      <option value="todas">Todas as lojas (11)</option>
+    </select>
+    <div class="preset-row" id="presetRow">
+      <button data-days="7">7 dias</button>
+      <button data-days="30" class="active">30 dias</button>
+      <button data-days="90">90 dias</button>
+    </div>
+    <div class="filter-spacer"></div>
+    <span class="filter-hint" id="filterHint"></span>
+  </div>
+
+  <!-- ============ TAB: VISÃO GERAL ============ -->
+  <div class="tabpanel active" id="tab-geral">
+    <p class="section-lead">Os mesmos eventos que os totens já gravam a cada pedido — produto, valor, forma de pagamento, data e hora — organizados para responder perguntas de gestão em segundos.</p>
+
+    <div class="grid" style="margin-bottom:16px;">
+      <div class="card col-4" id="kpi-fat"></div>
+      <div class="card col-4" id="kpi-ticket"></div>
+      <div class="card col-4" id="kpi-pedidos"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card col-8">
+        <div class="card-head">
+          <div><p class="card-title">Faturamento diário</p><p class="card-sub" id="revSub">Últimos 30 dias · todas as lojas</p></div>
+          <div class="card-tools"><button class="tbl-toggle" data-target="revChart">Ver tabela</button></div>
+        </div>
+        <div id="revChart"><div class="chart-canvas"></div><table class="chart-table"></table></div>
+      </div>
+      <div class="card col-4">
+        <div class="card-head">
+          <div><p class="card-title">Forma de pagamento</p><p class="card-sub">% do faturamento no período</p></div>
+          <div class="card-tools"><button class="tbl-toggle" data-target="payChart">Ver tabela</button></div>
+        </div>
+        <div id="payChart"><div class="chart-canvas"></div><table class="chart-table"></table></div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:16px;">
+      <div class="card col-12">
+        <div class="card-head">
+          <div><p class="card-title">Radar de oportunidades</p><p class="card-sub">O que os dados já mostram, mas ninguém está olhando</p></div>
+        </div>
+        <div class="grid" id="insightGrid" style="margin-top:4px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB: PRODUTOS ============ -->
+  <div class="tabpanel" id="tab-produtos">
+    <p class="section-lead">Ranking real de mix de vendas — a base para decidir o que produzir, o que promover e o que tirar de linha.</p>
+    <div class="grid">
+      <div class="card col-8">
+        <div class="card-head">
+          <div><p class="card-title">Produtos mais vendidos</p><p class="card-sub" id="bestSub">Por faturamento · últimos 30 dias</p></div>
+          <div class="card-tools"><button class="tbl-toggle" data-target="bestChart">Ver tabela</button></div>
+        </div>
+        <div id="bestChart"><div class="chart-canvas"></div><table class="chart-table"></table></div>
+      </div>
+      <div class="card col-4">
+        <div class="card-head"><div><p class="card-title">Vendidos por peso x unidade</p><p class="card-sub">Itens pesáveis (kg) vs. unitários</p></div></div>
+        <div id="weightChart"><div class="chart-canvas"></div></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:16px;">
+      <div class="card col-12">
+        <div class="card-head">
+          <div><p class="card-title">Cesta de compra</p><p class="card-sub">O que costuma ser comprado junto — oportunidade de cross-sell no totem</p></div>
+        </div>
+        <div id="basketGrid" class="grid" style="margin-top:4px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB: OPERAÇÃO ============ -->
+  <div class="tabpanel" id="tab-operacao">
+    <p class="section-lead">Onde o fluxo se concentra — por hora, por dia da semana e por loja — para dimensionar produção e equipe com precisão.</p>
+    <div class="grid">
+      <div class="card col-8">
+        <div class="card-head">
+          <div><p class="card-title">Vendas por hora e dia da semana</p><p class="card-sub">Intensidade de pedidos — quanto mais escuro, mais movimento</p></div>
+          <div class="card-tools"><button class="tbl-toggle" data-target="heatChart">Ver tabela</button></div>
+        </div>
+        <div id="heatChart"><div class="chart-canvas"></div><table class="chart-table"></table></div>
+      </div>
+      <div class="card col-4">
+        <div class="card-head"><div><p class="card-title">Faturamento por loja</p><p class="card-sub">Últimos 30 dias</p></div></div>
+        <div id="storeChart"><div class="chart-canvas"></div></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:16px;">
+      <div class="card col-12">
+        <div class="card-head">
+          <div><p class="card-title">Loja de rua x loja em ambiente parceiro</p><p class="card-sub">Curva de pedidos ao longo do dia — perfis completamente diferentes, e o modelo precisa saber disso</p></div>
+        </div>
+        <div id="hourlyChart"><div class="chart-canvas"></div></div>
+        <p class="card-sub" style="margin-top:10px;">Lojas dentro de banco e hospital têm fluxo concentrado no expediente do parceiro, quase sem variação de fim de semana ou clima. Lojas de rua espalham a demanda ao longo do dia e reagem a fatores externos — por isso o modelo trata os dois perfis separadamente.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB: IA PREDITIVA ============ -->
+  <div class="tabpanel" id="tab-ia">
+    <p class="section-lead">O salto de "o que vendemos" para "o que vamos vender". Ajuste a previsão de temperatura de amanhã e veja o impacto estimado por produto, calculado a partir do padrão histórico da própria Deola.</p>
+    <div class="grid">
+      <div class="card col-12">
+        <div class="card-head">
+          <div><p class="card-title">Simulador: "Quais produtos devem vender mais amanhã?"</p><p class="card-sub">Modelo ilustrativo baseado em sensibilidade histórica ao clima</p></div>
+        </div>
+        <div class="slider-wrap">
+          <span style="font-size:20px;">❄️</span>
+          <input type="range" id="tempSlider" min="12" max="38" value="24" step="1">
+          <span style="font-size:20px;">🔆</span>
+          <div class="temp-readout" id="tempReadout">24°C</div>
+        </div>
+        <p class="card-sub" id="tempMsg" style="margin-top:2px;"></p>
+        <div id="diffChart" style="margin-top:10px;"><div class="chart-canvas"></div></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:16px;">
+      <div class="card col-6">
+        <div class="card-head">
+          <div><p class="card-title">Previsão vs. realizado</p><p class="card-sub">Próximos 7 dias — faixa de confiança do modelo</p></div>
+        </div>
+        <div id="forecastChart"><div class="chart-canvas"></div></div>
+      </div>
+      <div class="card col-6">
+        <div class="card-head"><div><p class="card-title">Alertas proativos</p><p class="card-sub">O que a IA avisaria à gestão hoje</p></div></div>
+        <div id="alertList" style="display:flex; flex-direction:column; gap:10px; margin-top:6px;"></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:16px;">
+      <div class="card col-12">
+        <div class="card-head">
+          <div><p class="card-title">Sinais que alimentam o modelo</p><p class="card-sub">Além do clima e da quinzena — tudo isso já pode ser cruzado com o histórico dos totens</p></div>
+        </div>
+        <div id="signalChips" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB: COMPARATIVO ============ -->
+  <div class="tabpanel" id="tab-comparativo">
+    <p class="section-lead">Um cardápio eletrônico troca a forma como o cliente pede. Não muda o que você decide comprar, produzir ou escalar amanhã. A Deola já paga por um totem que captura o dado — falta usar esse dado para decidir.</p>
+    <div class="compare">
+      <div class="side">
+        <span class="pill" style="background:rgba(137,135,129,.18); color:var(--text-secondary);">Solução genérica</span>
+        <h3 style="margin-top:10px;">Cardápio eletrônico de terceiro</h3>
+        <ul>
+          <li>Resolve só o pedido: troca o papel/atendente pela tela.</li>
+          <li>Não aprende com o histórico da Deola — é o mesmo produto para qualquer rede.</li>
+          <li>Novo fornecedor, novo contrato, novo dado que não conversa com o resto do negócio.</li>
+          <li>Não responde "quanto produzir amanhã" nem "quando escalar mais gente".</li>
+        </ul>
+      </div>
+      <div class="vs">VS</div>
+      <div class="side win">
+        <span class="pill" style="background:rgba(58,135,229,.18); color:var(--series-1);">Ativo já existente</span>
+        <h3 style="margin-top:10px;">Inteligência sobre o dado do totem</h3>
+        <ul>
+          <li>Usa mais de 1 ano de histórico que a Deola já tem — não depende de comprar mais nada.</li>
+          <li>Aprende o padrão real de cada loja: clima, calendário, quinzena, eventos.</li>
+          <li>Vira decisão operacional: compra, produção, escala, promoção.</li>
+          <li>Cresce junto com a rede — quanto mais dado, mais preciso.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer class="note">Painel de demonstração construído a partir da estrutura real de eventos dos totens Deola. Valores e séries são ilustrativos, gerados para representar o tipo de insight possível — não refletem o faturamento real atual da rede.</footer>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import { getFirestore, collection, query, where, orderBy, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+/* ============================================================
+   FIREBASE
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCj9R91WZJeJmS91uVW-Kr0x16c6vXKIYU",
+  authDomain: "foodautomation-1a2f8.firebaseapp.com",
+  projectId: "foodautomation-1a2f8",
+  storageBucket: "foodautomation-1a2f8.firebasestorage.app",
+  messagingSenderId: "441133021852",
+  appId: "1:441133021852:web:ab970acf02c3c1f683cb59",
+  measurementId: "G-WLH7P21T65"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getFirestore(firebaseApp);
+
+// lê os resumos diários pré-agregados (Cloud Function "agregarResumoDiario"/"backfillResumoDiario"),
+// não os pedidos crus — log_pedidos_pagamento passou de 8 mil documentos em 3 dias, pesado demais pro navegador
+async function fetchResumos(daysBack){
+  const start = new Date();
+  start.setDate(start.getDate()-daysBack);
+  start.setHours(0,0,0,0);
+  const q = query(
+    collection(db,"resumo_diario"),
+    where("data",">=",Timestamp.fromDate(start)),
+    orderBy("data","asc")
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map(d=>d.data());
+}
+
+/* ============================================================
+   STATIC LOOKUPS
+   ============================================================ */
+const STORES_RUA = ["Granja","Lapa","Higienópolis","Saúde","Pompeia"];
+const STORES_PARCEIRO = ["Itaú","Einstein","Nove de Julho","Alphaville","Guarulhos","Jabaquara"];
+const STORES = [
+  ...STORES_RUA.map(name=>({name, type:"rua"})),
+  ...STORES_PARCEIRO.map(name=>({name, type:"parceiro"})),
+];
+// lista real confirmada em 2026-08-18 — nomeFilial não segue um padrão previsível
+// (ex.: "Einstein" sozinho, sem "hospital" no nome), por isso é lookup direto, não heurística
+const PARCEIRO_KEYS = new Set(["itau","einstein","nove julho","alphaville","guarulhos","jabaquara"]);
+function normalizeNomeFilial(s){
+  return (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
+}
+function classifyStore(nomeFilial){
+  return PARCEIRO_KEYS.has(normalizeNomeFilial(nomeFilial)) ? "parceiro" : "rua";
+}
+
+const PAY_COLORS = {
+  "PIX":"var(--series-1)", "CREDITO":"var(--series-2)", "CRÉDITO":"var(--series-2)",
+  "DEBITO":"var(--series-3)", "DÉBITO":"var(--series-3)", "DINHEIRO":"var(--series-4)",
+};
+const PAY_FALLBACK = ["var(--series-1)","var(--series-2)","var(--series-3)","var(--series-4)","var(--series-5)","var(--series-6)"];
+function colorForPayment(name, idx){ return PAY_COLORS[(name||"").toUpperCase()] || PAY_FALLBACK[idx % PAY_FALLBACK.length]; }
+
+// sensibilidade ao clima ainda é uma estimativa manual por palavra-chave — não há modelo
+// histórico real por trás disso, e o catálogo real tem milhares de produtos (não ~10 fixos)
+const HEAT_KEYWORDS = [
+  {re:/SUCO|REFRIGERANTE|SORVETE|PICOLE|MILK\s*SHAKE|FRAPPE|FRAPPÉ|GELAD|AGUA\s*DE\s*COCO|ENERGETICO/, sens:0.75},
+  {re:/CAFE|CAFÉ|CAPUCCINO|CHOCOLATE\s*QUENTE|SOPA|CALDO/, sens:-0.5},
+  {re:/PAO\b|PÃO\b|BAGUETE|CROISSANT/, sens:-0.3},
+  {re:/BOLO|TORTA|DOCE/, sens:0.15},
+];
+function heatSensFor(descricao){
+  const d=(descricao||"").toUpperCase();
+  for(const k of HEAT_KEYWORDS){ if(k.re.test(d)) return k.sens; }
+  return 0;
+}
+
+const DOW = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+const HOURS = [7,8,9,10,11,12,13,14,15,16,17,18,19,20];
+
+/* ============================================================
+   AGGREGATION — transforms resumo_diario docs into chart-ready shapes
+   ============================================================ */
+function dateKey(d){ return d.toISOString().slice(0,10); }
+
+function filterRangeDaysAgo(resumos, fromDaysAgo, toDaysAgo){
+  const now=new Date();
+  const start=new Date(now); start.setDate(start.getDate()-fromDaysAgo); start.setHours(0,0,0,0);
+  const end=new Date(now); end.setDate(end.getDate()-toDaysAgo); end.setHours(0,0,0,0);
+  return resumos.filter(r=>{ const d=r.data.toDate(); return d>=start && d<end; });
+}
+function pctDelta(curr,prev){ if(!prev) return null; return (curr-prev)/prev*100; }
+
+// abstraem "todas as lojas" (campos de topo do resumo) vs. uma loja específica
+// (porLojaDetalhe) — usadas por praticamente todo build* que responde ao filtro de loja
+function revenueOf(r, storeFilter){
+  if(storeFilter) return (r.porLoja && r.porLoja[storeFilter] && r.porLoja[storeFilter].faturamento) || 0;
+  return r.faturamentoTotal||0;
+}
+function pedidosOf(r, storeFilter){
+  if(storeFilter) return (r.porLoja && r.porLoja[storeFilter] && r.porLoja[storeFilter].pedidos) || 0;
+  return r.pedidosCount||0;
+}
+function pagamentoSource(r, storeFilter){
+  if(storeFilter) return (r.porLojaDetalhe && r.porLojaDetalhe[storeFilter] && r.porLojaDetalhe[storeFilter].porPagamento) || {};
+  return r.porPagamento||{};
+}
+function produtoSource(r, storeFilter){
+  if(storeFilter) return (r.porLojaDetalhe && r.porLojaDetalhe[storeFilter] && r.porLojaDetalhe[storeFilter].porProduto) || {};
+  return r.porProduto||{};
+}
+function horaSource(r, storeFilter){
+  if(storeFilter) return (r.porLojaDetalhe && r.porLojaDetalhe[storeFilter] && r.porLojaDetalhe[storeFilter].porHora) || {};
+  return r.porHora||{};
+}
+
+function buildDailyRevenue(resumos, days, storeFilter){
+  const byDay=new Map();
+  for(let i=days-1;i>=0;i--){
+    const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i);
+    byDay.set(dateKey(d), {date:d, value:0});
+  }
+  resumos.forEach(r=>{
+    const d=new Date(r.data.toDate()); d.setHours(0,0,0,0);
+    const k=dateKey(d);
+    if(byDay.has(k)) byDay.get(k).value = revenueOf(r,storeFilter);
+  });
+  return [...byDay.values()];
+}
+
+function buildDailyTicket(resumos, days, storeFilter){
+  const byDay=new Map();
+  for(let i=days-1;i>=0;i--){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i); byDay.set(dateKey(d),0); }
+  resumos.forEach(r=>{
+    const d=new Date(r.data.toDate()); d.setHours(0,0,0,0);
+    const k=dateKey(d);
+    const fat=revenueOf(r,storeFilter), ped=pedidosOf(r,storeFilter);
+    if(byDay.has(k)) byDay.set(k, ped? fat/ped : 0);
+  });
+  return [...byDay.values()];
+}
+
+function buildDailyOrderCount(resumos, days, storeFilter){
+  const byDay=new Map();
+  for(let i=days-1;i>=0;i--){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-i); byDay.set(dateKey(d),0); }
+  resumos.forEach(r=>{
+    const d=new Date(r.data.toDate()); d.setHours(0,0,0,0);
+    const k=dateKey(d);
+    if(byDay.has(k)) byDay.set(k, pedidosOf(r,storeFilter));
+  });
+  return [...byDay.values()];
+}
+
+function buildPayMethods(resumos, storeFilter){
+  const totals=new Map(); let grand=0;
+  resumos.forEach(r=>Object.entries(pagamentoSource(r,storeFilter)).forEach(([name,val])=>{
+    totals.set(name,(totals.get(name)||0)+val);
+    grand+=val;
+  }));
+  return [...totals.entries()].sort((a,b)=>b[1]-a[1]).map(([name,val],i)=>({name, pct: grand? val/grand:0, color:colorForPayment(name,i)}));
+}
+
+function buildBestSellers(resumos, storeFilter){
+  const totals=new Map();
+  resumos.forEach(r=>Object.entries(produtoSource(r,storeFilter)).forEach(([label,info])=>{
+    totals.set(label,(totals.get(label)||0)+(info.valor||0));
+  }));
+  return [...totals.entries()].sort((a,b)=>b[1]-a[1]).map(([label,value])=>({label,value}));
+}
+
+function buildWeightSplit(resumos, storeFilter){
+  let kg=0, un=0;
+  resumos.forEach(r=>Object.values(produtoSource(r,storeFilter)).forEach(info=>{
+    if(info.pesavel) kg+=info.valor||0; else un+=info.valor||0;
+  }));
+  return [{label:"Vendido por peso (kg)",value:kg},{label:"Vendido por unidade",value:un}];
+}
+
+function buildHeatmap(resumos, storeFilter){
+  const m=HOURS.map(()=>DOW.map(()=>0));
+  resumos.forEach(r=>{
+    const ci=(r.data.toDate().getDay()+6)%7;
+    const horas=horaSource(r,storeFilter);
+    HOURS.forEach((h,hi)=>{ m[hi][ci]+=horas[h]||0; });
+  });
+  return m;
+}
+
+function buildHourlyTotals(resumos){
+  const totals=HOURS.map(()=>0);
+  resumos.forEach(r=>{ HOURS.forEach((h,hi)=>{ totals[hi]+=(r.porHora&&r.porHora[h])||0; }); });
+  return totals;
+}
+
+function storeRevenueMap(resumos){
+  const m=new Map();
+  resumos.forEach(r=>Object.entries(r.porLoja||{}).forEach(([name,info])=>{
+    m.set(name,(m.get(name)||0)+(info.faturamento||0));
+  }));
+  return m;
+}
+
+function buildBasket(resumos){
+  const cestaTotals=new Map();
+  resumos.forEach(r=>Object.entries(r.cestas||{}).forEach(([key,count])=>{
+    cestaTotals.set(key,(cestaTotals.get(key)||0)+count);
+  }));
+  const produtoPedidos=new Map();
+  resumos.forEach(r=>Object.entries(r.porProduto||{}).forEach(([name,info])=>{
+    produtoPedidos.set(name,(produtoPedidos.get(name)||0)+(info.pedidos||0));
+  }));
+  return [...cestaTotals.entries()].map(([key,count])=>{
+    const [a,b]=key.split("|||");
+    const pa=produtoPedidos.get(a)||0, pb=produtoPedidos.get(b)||0;
+    // ancora no produto mais raro dos dois — dá um percentual mais informativo
+    const anchorIsA = pa<=pb;
+    const anchor=anchorIsA?a:b, other=anchorIsA?b:a, anchorTotal=anchorIsA?pa:pb;
+    return {a:anchor, b:other, count, pct: anchorTotal? count/anchorTotal*100 : 0};
+  }).sort((x,y)=>y.count-x.count).slice(0,3);
+}
+
+function buildStoreData(resumos){
+  const totals=new Map();
+  resumos.forEach(r=>Object.entries(r.porLoja||{}).forEach(([name,info])=>{
+    totals.set(name,(totals.get(name)||0)+(info.faturamento||0));
+  }));
+  return [...totals.entries()].map(([label,value])=>({label,value,type:classifyStore(label)})).sort((a,b)=>b.value-a.value);
+}
+
+function buildHourlyProfiles(resumos){
+  const rua=HOURS.map(()=>0), parceiro=HOURS.map(()=>0);
+  resumos.forEach(r=>{
+    HOURS.forEach((h,hi)=>{
+      rua[hi]+=(r.porHoraELoja&&r.porHoraELoja.rua&&r.porHoraELoja.rua[h])||0;
+      parceiro[hi]+=(r.porHoraELoja&&r.porHoraELoja.parceiro&&r.porHoraELoja.parceiro[h])||0;
+    });
+  });
+  return {rua, parceiro};
+}
+
+/* ============================================================
+   SHARED HELPERS
+   ============================================================ */
+const NS="http://www.w3.org/2000/svg";
+function svg(tag,attrs={}){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+function fmtBRL(v){return "R$ "+Math.round(v).toLocaleString("pt-BR");}
+function fmtCompactBRL(v){
+  if(v>=1000000) return "R$ "+(v/1000000).toFixed(1).replace(".",",")+"M";
+  if(v>=1000) return "R$ "+(v/1000).toFixed(1).replace(".",",")+"K";
+  return "R$ "+Math.round(v);
+}
+function fmtNum(v){return Math.round(v).toLocaleString("pt-BR");}
+function cssVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || name;}
+
+const tooltip = document.getElementById("tooltip");
+function showTip(x,y,html){
+  tooltip.innerHTML="";
+  tooltip.appendChild(html);
+  const pad=14;
+  let left = x+pad, top = y+pad;
+  if(left+230>window.innerWidth) left = x-230-pad;
+  if(top+120>window.innerHeight) top = y-120;
+  tooltip.style.transform=`translate(${left}px,${top}px)`;
+  tooltip.style.opacity=1;
+}
+function hideTip(){tooltip.style.opacity=0; tooltip.style.transform="translate(-9999px,-9999px)";}
+function ttRow(color,label,value){
+  const row=document.createElement("div"); row.className="tt-row";
+  if(color){const k=document.createElement("span"); k.className="tt-key"; k.style.background=color; row.appendChild(k);}
+  const lab=document.createElement("span"); lab.textContent=label; row.appendChild(lab);
+  const val=document.createElement("span"); val.className="tt-val"; val.textContent=value; row.appendChild(val);
+  return row;
+}
+function ttBlock(title, rows){
+  const wrap=document.createElement("div");
+  const t=document.createElement("div"); t.className="tt-title"; t.textContent=title; wrap.appendChild(t);
+  rows.forEach(r=>wrap.appendChild(r));
+  return wrap;
+}
+
+/* ============================================================
+   STAT TILE
+   ============================================================ */
+function renderStatTile(id,{label,value,delta,good,spark}){
+  const el=document.getElementById(id);
+  el.innerHTML="";
+  const l=document.createElement("p"); l.className="card-sub"; l.textContent=label; el.appendChild(l);
+  const row=document.createElement("div"); row.className="stat-row";
+  const v=document.createElement("div"); v.className="stat-value"; v.textContent=value; row.appendChild(v);
+  el.appendChild(row);
+  const d=document.createElement("span"); d.className="delta "+(good?"up":"down");
+  d.textContent=(good?"▲ ":"▼ ")+delta+" vs. período anterior"; el.appendChild(d);
+
+  const w=260,h=46;
+  const s=svg("svg",{class:"spark",viewBox:`0 0 ${w} ${h}`,width:"100%",height:h});
+  const max=Math.max(...spark), min=Math.min(...spark);
+  const pts=spark.map((v,i)=>{
+    const x=i/(spark.length-1)*w;
+    const y=h-4-( (v-min)/(max-min||1) )*(h-10);
+    return [x,y];
+  });
+  const path="M"+pts.map(p=>p.join(",")).join(" L ");
+  s.appendChild(svg("path",{d:path,fill:"none",stroke:"var(--muted)","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.6}));
+  const last=pts[pts.length-1];
+  s.appendChild(svg("circle",{cx:last[0],cy:last[1],r:4,fill:good?"var(--good-text)":"var(--series-8)","stroke":"var(--surface-1)","stroke-width":2}));
+  el.appendChild(s);
+}
+
+/* ============================================================
+   LINE CHART (faturamento diário)
+   ============================================================ */
+function renderLineChart(containerId, data, opts={}){
+  const host=document.getElementById(containerId);
+  const canvas=host.querySelector(".chart-canvas");
+  canvas.innerHTML="";
+  const W=640,H=260,padL=46,padR=10,padT=14,padB=26;
+  const plotW=W-padL-padR, plotH=H-padT-padB;
+  const s=svg("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",height:"260"});
+  const max=Math.max(...data.map(d=>d.value))*1.12;
+  const min=0;
+  const x=i=>padL+i/(data.length-1)*plotW;
+  const y=v=>padT+plotH-( (v-min)/(max-min) )*plotH;
+
+  // gridlines
+  const steps=4;
+  for(let i=0;i<=steps;i++){
+    const val=max*i/steps;
+    const yy=y(val);
+    s.appendChild(svg("line",{x1:padL,x2:W-padR,y1:yy,y2:yy,stroke:"var(--grid)","stroke-width":1}));
+    const t=svg("text",{x:padL-8,y:yy+3,"text-anchor":"end","font-size":9,fill:"var(--muted)"});
+    t.textContent=fmtCompactBRL(val); s.appendChild(t);
+  }
+  // x labels (sparse)
+  const labelEvery=Math.ceil(data.length/6);
+  data.forEach((d,i)=>{
+    if(i%labelEvery===0 || i===data.length-1){
+      const t=svg("text",{x:x(i),y:H-8,"text-anchor":"middle","font-size":9,fill:"var(--muted)"});
+      t.textContent=d.date.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+      s.appendChild(t);
+    }
+  });
+  // area
+  let path="M"+x(0)+","+y(0);
+  data.forEach((d,i)=>path+=" L"+x(i)+","+y(d.value));
+  path+=" L"+x(data.length-1)+","+y(0)+" Z";
+  s.appendChild(svg("path",{d:path,fill:"var(--series-1)",opacity:.10}));
+  // line
+  let line="M"+data.map((d,i)=>x(i)+","+y(d.value)).join(" L");
+  s.appendChild(svg("path",{d:line,fill:"none",stroke:"var(--series-1)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  // end marker
+  const lastP=[x(data.length-1),y(data[data.length-1].value)];
+  s.appendChild(svg("circle",{cx:lastP[0],cy:lastP[1],r:5,fill:"var(--series-1)",stroke:"var(--surface-1)","stroke-width":2}));
+
+  // crosshair + hit layer
+  const crosshair=svg("line",{x1:0,x2:0,y1:padT,y2:H-padB,stroke:"var(--baseline)","stroke-width":1,opacity:0});
+  s.appendChild(crosshair);
+  const hoverDot=svg("circle",{r:5,fill:"var(--series-1)",stroke:"var(--surface-1)","stroke-width":2,opacity:0});
+  s.appendChild(hoverDot);
+  const hit=svg("rect",{x:padL,y:padT,width:plotW,height:plotH,fill:"transparent"});
+  s.appendChild(hit);
+  hit.addEventListener("pointermove",(e)=>{
+    const rect=s.getBoundingClientRect();
+    const px=(e.clientX-rect.left)/rect.width*W;
+    let idx=Math.round((px-padL)/plotW*(data.length-1));
+    idx=Math.max(0,Math.min(data.length-1,idx));
+    const d=data[idx];
+    crosshair.setAttribute("x1",x(idx)); crosshair.setAttribute("x2",x(idx)); crosshair.setAttribute("opacity",1);
+    hoverDot.setAttribute("cx",x(idx)); hoverDot.setAttribute("cy",y(d.value)); hoverDot.setAttribute("opacity",1);
+    showTip(e.clientX,e.clientY, ttBlock(d.date.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"}),[ttRow("var(--series-1)","Faturamento",fmtBRL(d.value))]));
+  });
+  hit.addEventListener("pointerleave",()=>{crosshair.setAttribute("opacity",0); hoverDot.setAttribute("opacity",0); hideTip();});
+  canvas.appendChild(s);
+
+  // table view
+  const table=host.querySelector(".chart-table");
+  table.innerHTML="<thead><tr><th>Data</th><th>Faturamento</th></tr></thead>";
+  const tb=document.createElement("tbody");
+  data.forEach(d=>{
+    const tr=document.createElement("tr");
+    const td1=document.createElement("td"); td1.textContent=d.date.toLocaleDateString("pt-BR"); tr.appendChild(td1);
+    const td2=document.createElement("td"); td2.textContent=fmtBRL(d.value); tr.appendChild(td2);
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb);
+}
+
+/* ============================================================
+   HORIZONTAL BAR CHART (bestsellers / stores)
+   ============================================================ */
+function renderBarH(containerId, data, opts={}){
+  const host=document.getElementById(containerId);
+  const canvas=host.querySelector(".chart-canvas");
+  canvas.innerHTML="";
+  const barH=22, gap=12, labelW=opts.labelW||150, W=640;
+  const H = data.length*(barH+gap)+gap;
+  const plotW = W-labelW-70;
+  const max=Math.max(...data.map(d=>d.value))*1.08;
+  const s=svg("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",height:H});
+  const color = opts.color || "var(--series-1)";
+  data.forEach((d,i)=>{
+    const barColor = opts.colorFn ? opts.colorFn(d) : color;
+    const yy=gap+i*(barH+gap);
+    const w=(d.value/max)*plotW;
+    const lab=svg("text",{x:labelW-10,y:yy+barH*0.68,"text-anchor":"end","font-size":11,fill:"var(--text-secondary)"});
+    const maxChars=Math.round((labelW-14)/5.6);
+    lab.textContent=d.label.length>maxChars? d.label.slice(0,maxChars-2)+"…":d.label;
+    s.appendChild(lab);
+    const track=svg("rect",{x:labelW,y:yy,width:plotW,height:barH,rx:4,fill:"var(--grid)",opacity:.5});
+    s.appendChild(track);
+    const bar=svg("rect",{x:labelW,y:yy,width:Math.max(w,3),height:barH,rx:4,fill:barColor, style:"transition:width .25s"});
+    s.appendChild(bar);
+    const val=svg("text",{x:labelW+w+8,y:yy+barH*0.68,"font-size":11,"font-weight":700,fill:"var(--text-primary)"});
+    val.textContent = opts.fmt ? opts.fmt(d.value) : fmtCompactBRL(d.value);
+    if(w>plotW-60){ val.setAttribute("x",labelW+w-8); val.setAttribute("text-anchor","end"); val.setAttribute("fill","#fff"); }
+    s.appendChild(val);
+    const hit=svg("rect",{x:0,y:yy-2,width:W,height:barH+4,fill:"transparent"});
+    hit.addEventListener("pointerenter",()=>bar.setAttribute("opacity",.8));
+    hit.addEventListener("pointerleave",()=>{bar.setAttribute("opacity",1); hideTip();});
+    hit.addEventListener("pointermove",(e)=>{
+      showTip(e.clientX,e.clientY, ttBlock(d.label,[ttRow(barColor, opts.metricLabel||"Valor", opts.fmt?opts.fmt(d.value):fmtBRL(d.value))]));
+    });
+    s.appendChild(hit);
+  });
+  canvas.appendChild(s);
+
+  if(opts.legend){
+    const legend=document.createElement("div"); legend.className="legend";
+    opts.legend.forEach(l=>{
+      const item=document.createElement("div"); item.className="legend-item";
+      const sw=document.createElement("span"); sw.className="legend-swatch"; sw.style.background=l.color;
+      const txt=document.createElement("span"); txt.textContent=l.name;
+      item.appendChild(sw); item.appendChild(txt);
+      legend.appendChild(item);
+    });
+    canvas.appendChild(legend);
+  }
+
+  const table=host.querySelector(".chart-table");
+  if(table){
+    table.innerHTML=`<thead><tr><th>${opts.labelHeader||"Item"}</th><th>${opts.metricLabel||"Valor"}</th></tr></thead>`;
+    const tb=document.createElement("tbody");
+    data.forEach(d=>{
+      const tr=document.createElement("tr");
+      const td1=document.createElement("td"); td1.textContent=d.label; tr.appendChild(td1);
+      const td2=document.createElement("td"); td2.textContent= opts.fmt?opts.fmt(d.value):fmtBRL(d.value); tr.appendChild(td2);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+  }
+}
+
+/* ============================================================
+   STACKED BAR (forma de pagamento) — vertical single stack as %
+   ============================================================ */
+function renderPayChart(containerId, data){
+  const host=document.getElementById(containerId);
+  const canvas=host.querySelector(".chart-canvas");
+  canvas.innerHTML="";
+  const W=260,H=60,gapPx=2;
+  const s=svg("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",height:H});
+  let xCursor=0;
+  data.forEach(d=>{
+    const w=d.pct*W - gapPx;
+    const col = cssVar(d.color.replace("var(","").replace(")",""));
+    const rect=svg("rect",{x:xCursor,y:0,width:Math.max(w,0),height:H,rx:6,fill:d.color});
+    rect.addEventListener("pointermove",(e)=>{
+      showTip(e.clientX,e.clientY, ttBlock(d.name,[ttRow(d.color,"Participação",(d.pct*100).toFixed(0)+"%")]));
+      rect.setAttribute("opacity",.85);
+    });
+    rect.addEventListener("pointerleave",()=>{hideTip(); rect.setAttribute("opacity",1);});
+    s.appendChild(rect);
+    xCursor += d.pct*W;
+  });
+  canvas.appendChild(s);
+
+  const legend=document.createElement("div"); legend.className="legend";
+  data.forEach(d=>{
+    const item=document.createElement("div"); item.className="legend-item";
+    const sw=document.createElement("span"); sw.className="legend-swatch"; sw.style.background=d.color;
+    const txt=document.createElement("span"); txt.textContent=`${d.name} · ${(d.pct*100).toFixed(0)}%`;
+    item.appendChild(sw); item.appendChild(txt);
+    legend.appendChild(item);
+  });
+  canvas.appendChild(legend);
+
+  const table=host.querySelector(".chart-table");
+  table.innerHTML="<thead><tr><th>Forma de pagamento</th><th>% do faturamento</th></tr></thead>";
+  const tb=document.createElement("tbody");
+  data.forEach(d=>{
+    const tr=document.createElement("tr");
+    const td1=document.createElement("td"); td1.textContent=d.name; tr.appendChild(td1);
+    const td2=document.createElement("td"); td2.textContent=(d.pct*100).toFixed(0)+"%"; tr.appendChild(td2);
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb);
+}
+
+/* ============================================================
+   HEATMAP (hora x dia da semana)
+   ============================================================ */
+function renderHeatmap(containerId, matrix){
+  const host=document.getElementById(containerId);
+  const canvas=host.querySelector(".chart-canvas");
+  canvas.innerHTML="";
+  const rowLabelW=34, colW=40, cellH=17, gap=2;
+  const W=rowLabelW+DOW.length*colW, H=20+HOURS.length*(cellH+gap);
+  const s=svg("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",height:H});
+  DOW.forEach((d,ci)=>{
+    const t=svg("text",{x:rowLabelW+ci*colW+colW/2,y:12,"text-anchor":"middle","font-size":10,fill:"var(--muted)"});
+    t.textContent=d; s.appendChild(t);
+  });
+  const flat=matrix.flat(); const max=Math.max(...flat), min=Math.min(...flat);
+  const ramp=["--seq-100","--seq-200","--seq-300","--seq-400","--seq-500","--seq-600","--seq-700"];
+  function colorFor(v){
+    const t=(v-min)/(max-min||1);
+    const idx=Math.min(ramp.length-1, Math.floor(t*ramp.length));
+    return `var(${ramp[idx]})`;
+  }
+  HOURS.forEach((h,ri)=>{
+    const ty=20+ri*(cellH+gap)+cellH*0.72;
+    const lab=svg("text",{x:rowLabelW-6,y:ty,"text-anchor":"end","font-size":9,fill:"var(--muted)"});
+    lab.textContent=h+"h"; s.appendChild(lab);
+    DOW.forEach((d,ci)=>{
+      const v=matrix[ri][ci];
+      const x=rowLabelW+ci*colW, y=20+ri*(cellH+gap);
+      const rect=svg("rect",{x:x+gap/2,y,width:colW-gap,height:cellH,rx:3,fill:colorFor(v)});
+      rect.addEventListener("pointermove",(e)=>{
+        showTip(e.clientX,e.clientY, ttBlock(`${d} · ${h}h`,[ttRow(colorFor(v),"Intensidade de pedidos",fmtNum(v))]));
+        rect.setAttribute("stroke","var(--text-primary)"); rect.setAttribute("stroke-width",1);
+      });
+      rect.addEventListener("pointerleave",()=>{hideTip(); rect.removeAttribute("stroke");});
+      s.appendChild(rect);
+    });
+  });
+  canvas.appendChild(s);
+
+  const table=host.querySelector(".chart-table");
+  table.innerHTML="<thead><tr><th>Hora</th>"+DOW.map(d=>`<th>${d}</th>`).join("")+"</tr></thead>";
+  const tb=document.createElement("tbody");
+  HOURS.forEach((h,ri)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${h}h</td>`+matrix[ri].map(v=>`<td>${fmtNum(v)}</td>`).join("");
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb);
+}
+
+/* ============================================================
+   DIVERGING BAR (simulador de clima)
+   ============================================================ */
+function renderDiffChart(containerId, data){
+  const host=document.getElementById(containerId);
+  const canvas=host.querySelector(".chart-canvas");
+  canvas.innerHTML="";
+  const labelW=190, W=640, barH=20, gap=10;
+  const H=data.length*(barH+gap)+gap;
+  const plotW=W-labelW-20;
+  const half=plotW/2;
+  const maxAbs=Math.max(...data.map(d=>Math.abs(d.pct)),10);
+  const s=svg("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",height:H});
+  const midX=labelW+half;
+  s.appendChild(svg("line",{x1:midX,x2:midX,y1:0,y2:H,stroke:"var(--baseline)","stroke-width":1}));
+  data.forEach((d,i)=>{
+    const yy=gap+i*(barH+gap);
+    const lab=svg("text",{x:labelW-10,y:yy+barH*0.68,"text-anchor":"end","font-size":11,fill:"var(--text-secondary)"});
+    lab.textContent=d.label; s.appendChild(lab);
+    const w=Math.abs(d.pct)/maxAbs*(half-8);
+    const positive=d.pct>=0;
+    const x = positive? midX : midX-w;
+    const color = positive? "var(--div-pos)":"var(--div-neg)";
+    const bar=svg("rect",{x,y:yy,width:Math.max(w,1.5),height:barH,rx:4,fill:color});
+    s.appendChild(bar);
+    const val=svg("text",{x: positive? midX+w+6 : midX-w-6, y:yy+barH*0.68, "text-anchor": positive?"start":"end","font-size":11,"font-weight":700,fill:"var(--text-primary)"});
+    val.textContent=(positive?"+":"")+d.pct.toFixed(0)+"%";
+    s.appendChild(val);
+    const hit=svg("rect",{x:0,y:yy-2,width:W,height:barH+4,fill:"transparent"});
+    hit.addEventListener("pointermove",(e)=>{
+      showTip(e.clientX,e.clientY, ttBlock(d.label,[ttRow(color,"Variação prevista de vendas",(positive?"+":"")+d.pct.toFixed(1)+"%")]));
+    });
+    hit.addEventListener("pointerleave",hideTip);
+    s.appendChild(hit);
+  });
+  canvas.appendChild(s);
+}
+
+/* ============================================================
+   FORECAST LINE (previsão vs. realizado, faixa de confiança)
+   ============================================================ */
+function renderForecast(containerId){
+  const host=document.getElementById(containerId);
+  const canvas=host.querySelector(".chart-canvas");
+  canvas.innerHTML="";
+  const days=["Hoje","+1","+2","+3","+4","+5","+6"];
+  const base=[41000,39500,43200,47800,52100,58900,55200];
+  const band=base.map(v=>v*0.09);
+  const W=560,H=230,padL=50,padR=14,padT=14,padB=26;
+  const plotW=W-padL-padR, plotH=H-padT-padB;
+  const max=Math.max(...base.map((v,i)=>v+band[i]))*1.05;
+  const x=i=>padL+i/(days.length-1)*plotW;
+  const y=v=>padT+plotH-(v/max)*plotH;
+  const s=svg("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",height:H});
+  for(let i=0;i<=4;i++){
+    const val=max*i/4, yy=y(val);
+    s.appendChild(svg("line",{x1:padL,x2:W-padR,y1:yy,y2:yy,stroke:"var(--grid)","stroke-width":1}));
+    const t=svg("text",{x:padL-8,y:yy+3,"text-anchor":"end","font-size":9,fill:"var(--muted)"}); t.textContent=fmtCompactBRL(val); s.appendChild(t);
+  }
+  days.forEach((d,i)=>{const t=svg("text",{x:x(i),y:H-8,"text-anchor":"middle","font-size":9,fill:"var(--muted)"});t.textContent=d;s.appendChild(t);});
+  // confidence band
+  let top="M"+base.map((v,i)=>x(i)+","+y(v+band[i])).join(" L");
+  let bottomRev=base.map((v,i)=>x(i)+","+y(v-band[i])).reverse().join(" L");
+  s.appendChild(svg("path",{d:top+" L"+bottomRev+" Z",fill:"var(--series-1)",opacity:.12}));
+  // line
+  let line="M"+base.map((v,i)=>x(i)+","+y(v)).join(" L");
+  s.appendChild(svg("path",{d:line,fill:"none",stroke:"var(--series-1)","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"}));
+  base.forEach((v,i)=>{
+    const dot=svg("circle",{cx:x(i),cy:y(v),r:5,fill:"var(--series-1)",stroke:"var(--surface-1)","stroke-width":2});
+    dot.addEventListener("pointermove",(e)=>{
+      showTip(e.clientX,e.clientY, ttBlock(days[i]==="Hoje"?"Hoje":"Daqui a "+days[i].replace("+","")+" dia(s)",[
+        ttRow("var(--series-1)","Previsão",fmtBRL(v)),
+        ttRow(null,"Faixa de confiança","±"+Math.round(band[i]/v*100)+"%")
+      ]));
+    });
+    dot.addEventListener("pointerleave",hideTip);
+    s.appendChild(dot);
+  });
+  canvas.appendChild(s);
+}
+
+/* ============================================================
+   HOURLY PROFILE — rua x parceiro (2-series line, shared legend)
+   ============================================================ */
+function renderHourlyProfile(containerId, hourlyRua, hourlyParceiro){
+  const host=document.getElementById(containerId);
+  const canvas=host.querySelector(".chart-canvas");
+  canvas.innerHTML="";
+  const W=640,H=230,padL=40,padR=14,padT=14,padB=24;
+  const plotW=W-padL-padR, plotH=H-padT-padB;
+  const series=[
+    {name:"Loja de rua", color:"var(--series-1)", data:hourlyRua},
+    {name:"Loja em ambiente parceiro", color:"var(--series-2)", data:hourlyParceiro},
+  ];
+  const max=Math.max(...hourlyRua,...hourlyParceiro)*1.15;
+  const x=i=>padL+i/(HOURS.length-1)*plotW;
+  const y=v=>padT+plotH-(v/max)*plotH;
+  const s=svg("svg",{viewBox:`0 0 ${W} ${H}`,width:"100%",height:H});
+  for(let i=0;i<=3;i++){
+    const val=max*i/3, yy=y(val);
+    s.appendChild(svg("line",{x1:padL,x2:W-padR,y1:yy,y2:yy,stroke:"var(--grid)","stroke-width":1}));
+    const t=svg("text",{x:padL-8,y:yy+3,"text-anchor":"end","font-size":9,fill:"var(--muted)"}); t.textContent=Math.round(val); s.appendChild(t);
+  }
+  HOURS.forEach((h,i)=>{const t=svg("text",{x:x(i),y:H-6,"text-anchor":"middle","font-size":9,fill:"var(--muted)"});t.textContent=h+"h";s.appendChild(t);});
+  series.forEach(sr=>{
+    let line="M"+sr.data.map((v,i)=>x(i)+","+y(v)).join(" L");
+    s.appendChild(svg("path",{d:line,fill:"none",stroke:sr.color,"stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"}));
+  });
+  // shared crosshair + hit layer
+  const crosshair=svg("line",{x1:0,x2:0,y1:padT,y2:H-padB,stroke:"var(--baseline)","stroke-width":1,opacity:0});
+  s.appendChild(crosshair);
+  const dots=series.map(sr=>{
+    const d=svg("circle",{r:5,fill:sr.color,stroke:"var(--surface-1)","stroke-width":2,opacity:0});
+    s.appendChild(d); return d;
+  });
+  const hit=svg("rect",{x:padL,y:padT,width:plotW,height:plotH,fill:"transparent"});
+  s.appendChild(hit);
+  hit.addEventListener("pointermove",(e)=>{
+    const rect=s.getBoundingClientRect();
+    const px=(e.clientX-rect.left)/rect.width*W;
+    let idx=Math.round((px-padL)/plotW*(HOURS.length-1));
+    idx=Math.max(0,Math.min(HOURS.length-1,idx));
+    crosshair.setAttribute("x1",x(idx)); crosshair.setAttribute("x2",x(idx)); crosshair.setAttribute("opacity",1);
+    series.forEach((sr,i)=>{ dots[i].setAttribute("cx",x(idx)); dots[i].setAttribute("cy",y(sr.data[idx])); dots[i].setAttribute("opacity",1); });
+    showTip(e.clientX,e.clientY, ttBlock(HOURS[idx]+"h", series.map(sr=>ttRow(sr.color, sr.name, fmtNum(sr.data[idx])))));
+  });
+  hit.addEventListener("pointerleave",()=>{crosshair.setAttribute("opacity",0); dots.forEach(d=>d.setAttribute("opacity",0)); hideTip();});
+  canvas.appendChild(s);
+
+  const legend=document.createElement("div"); legend.className="legend";
+  series.forEach(sr=>{
+    const item=document.createElement("div"); item.className="legend-item";
+    const sw=document.createElement("span"); sw.className="legend-swatch"; sw.style.background=sr.color;
+    const txt=document.createElement("span"); txt.textContent=sr.name;
+    item.appendChild(sw); item.appendChild(txt);
+    legend.appendChild(item);
+  });
+  canvas.appendChild(legend);
+}
+
+/* ============================================================
+   RENDER STATICS
+   ============================================================ */
+let CURRENT_BEST=[];
+let CURRENT_STORE_FILTER=null; // null = todas as lojas
+
+function renderAll(all90, storeFilter){
+  storeFilter = storeFilter || null;
+  const pedidos30=filterRangeDaysAgo(all90,30,0);
+  const prev30=filterRangeDaysAgo(all90,60,30);
+  const daily90=buildDailyRevenue(all90,90,storeFilter);
+  const storeLabel = storeFilter || "todas as lojas";
+
+  const fat30=pedidos30.reduce((s,r)=>s+revenueOf(r,storeFilter),0), fatPrev=prev30.reduce((s,r)=>s+revenueOf(r,storeFilter),0);
+  const pedidosCount=pedidos30.reduce((s,r)=>s+pedidosOf(r,storeFilter),0), pedidosPrevCount=prev30.reduce((s,r)=>s+pedidosOf(r,storeFilter),0);
+  const ticket=pedidosCount? fat30/pedidosCount:0, ticketPrev=pedidosPrevCount? fatPrev/pedidosPrevCount:0;
+  const fatDelta=pctDelta(fat30,fatPrev), ticketDelta=pctDelta(ticket,ticketPrev), pedidosDelta=pctDelta(pedidosCount,pedidosPrevCount);
+  const deltaText=v=>v==null?"— (sem período anterior)":Math.abs(v).toFixed(1)+"%";
+
+  renderStatTile("kpi-fat",{label:`Faturamento (30 dias, ${storeLabel})`,value:fmtCompactBRL(fat30),delta:deltaText(fatDelta),good:fatDelta==null||fatDelta>=0,spark:daily90.slice(-14).map(d=>d.value)});
+  renderStatTile("kpi-ticket",{label:"Ticket médio",value:fmtBRL(ticket),delta:deltaText(ticketDelta),good:ticketDelta==null||ticketDelta>=0,spark:buildDailyTicket(all90,14,storeFilter)});
+  renderStatTile("kpi-pedidos",{label:"Pedidos no totem",value:fmtNum(pedidosCount),delta:deltaText(pedidosDelta),good:pedidosDelta==null||pedidosDelta>=0,spark:buildDailyOrderCount(all90,14,storeFilter)});
+
+  const presetDays=parseInt(document.querySelector("#presetRow button.active")?.dataset.days||"30",10);
+  document.getElementById("revSub").textContent=`Últimos ${presetDays} dias · ${storeLabel}`;
+  renderLineChart("revChart", daily90.slice(-presetDays));
+  renderPayChart("payChart", buildPayMethods(pedidos30,storeFilter));
+
+  // Radar de oportunidades — calculado a partir dos dados reais dos últimos 30 dias
+  const payAll=buildPayMethods(pedidos30,null);
+  const dinheiro=payAll.find(p=>(p.name||"").toUpperCase()==="DINHEIRO");
+  const digitalPct=dinheiro? (1-dinheiro.pct)*100 : 100;
+
+  const hourlyTotals=buildHourlyTotals(pedidos30);
+  const totalHourPed=hourlyTotals.reduce((a,b)=>a+b,0);
+  const topHours=hourlyTotals.map((v,i)=>({v,h:HOURS[i]})).sort((a,b)=>b.v-a.v).slice(0,2);
+  const topHoursPct=totalHourPed? topHours.reduce((s,x)=>s+x.v,0)/totalHourPed*100 : 0;
+  const topHoursLabel=topHours.map(x=>x.h+"h").join(" e ");
+
+  const curStoreRev=storeRevenueMap(pedidos30), prevStoreRev=storeRevenueMap(prev30);
+  let bestGrowth=null, worstDecline=null;
+  curStoreRev.forEach((val,name)=>{
+    const prevVal=prevStoreRev.get(name)||0;
+    if(prevVal<=0) return;
+    const d=(val-prevVal)/prevVal*100;
+    if(!bestGrowth||d>bestGrowth.d) bestGrowth={name,d};
+    if(!worstDecline||d<worstDecline.d) worstDecline={name,d};
+  });
+
+  const bestDataAllStores=buildBestSellers(pedidos30,null);
+  const topProductPct=(bestDataAllStores.length&&fat30)? bestDataAllStores[0].value/fat30*100 : 0;
+
+  let weekendRev=0, totalRevWk=0;
+  pedidos30.forEach(r=>{
+    const dow=r.data.toDate().getDay();
+    const val=r.faturamentoTotal||0;
+    totalRevWk+=val;
+    if(dow===0||dow===6) weekendRev+=val;
+  });
+  const weekendPct=totalRevWk? weekendRev/totalRevWk*100 : 0;
+
+  const insights=[
+    {icon:"💳",bg:"rgba(25,158,112,.15)",title:`${digitalPct.toFixed(0)}% dos pagamentos já são digitais`,text:"PIX, crédito e débito somados — dado suficiente para prever fluxo de caixa diário com precisão, sem depender de dinheiro em espécie.",tag:"FINANCEIRO",tagColor:"var(--series-3)"},
+    {icon:"⏱️",bg:"rgba(58,135,229,.15)",title:`${topHoursPct.toFixed(0)}% dos pedidos concentrados em ${topHoursLabel}`,text:"Esse intervalo puxa a maior parte do movimento do dia — referência direta para dimensionar a escala de equipe.",tag:"ESCALA",tagColor:"var(--series-1)"},
+    bestGrowth ? {icon:"📈",bg:"rgba(28,180,120,.15)",title:`${bestGrowth.name}: ${bestGrowth.d>=0?"+":""}${bestGrowth.d.toFixed(0)}% no período`,text:"Maior variação de faturamento entre as lojas, comparando os últimos 30 dias com os 30 anteriores.",tag:"CRESCIMENTO",tagColor:"var(--series-3)"} : null,
+    (worstDecline && worstDecline.d<0) ? {icon:"📉",bg:"rgba(216,73,72,.15)",title:`${worstDecline.name}: ${worstDecline.d.toFixed(0)}% no período`,text:"Maior queda de faturamento entre as lojas no mesmo comparativo — pode valer investigar a causa.",tag:"ATENÇÃO",tagColor:"var(--series-8)"} : null,
+    {icon:"🏆",bg:"rgba(237,161,0,.15)",title:`${bestDataAllStores[0]?.label||"—"} lidera as vendas`,text:`Responde por ${topProductPct.toFixed(1)}% do faturamento dos últimos 30 dias, entre ${bestDataAllStores.length} produtos distintos no catálogo.`,tag:"PRODUTO",tagColor:"var(--series-4)"},
+    {icon:"📅",bg:"rgba(74,58,167,.15)",title:`${weekendPct.toFixed(0)}% do faturamento cai no fim de semana`,text:"Sábados e domingos concentram parte relevante das vendas do período — referência para dimensionar produção e equipe.",tag:"OPERAÇÃO",tagColor:"var(--series-7)"},
+  ].filter(Boolean);
+  const grid=document.getElementById("insightGrid");
+  grid.innerHTML="";
+  insights.forEach(it=>{
+    const card=document.createElement("div"); card.className="col-4";
+    card.innerHTML=`<div class="insight">
+      <div class="ic" style="background:${it.bg}">${it.icon}</div>
+      <div><h4>${it.title}</h4><p>${it.text}</p><span class="tag" style="background:${it.bgTag||it.bg};color:${it.tagColor}">${it.tag}</span></div>
+    </div>`;
+    grid.appendChild(card);
+  });
+
+  // Produtos
+  const bestDataAll=buildBestSellers(pedidos30,storeFilter);
+  const bestData=bestDataAll.slice(0,12);
+  CURRENT_BEST=bestData;
+  renderBarH("bestChart", bestData, {metricLabel:`Faturamento (30 dias)`, labelW:196});
+  document.getElementById("bestSub").textContent=`Por faturamento · top 12 de ${bestDataAll.length} produtos · últimos 30 dias · ${storeLabel}`;
+
+  const weightData=buildWeightSplit(pedidos30,storeFilter);
+  renderBarH("weightChart", weightData, {labelW:140, color:"var(--series-3)"});
+
+  // Cesta de compra — co-ocorrência real entre os produtos mais vendidos (sempre todas as lojas)
+  const basket=buildBasket(pedidos30);
+  const bgrid=document.getElementById("basketGrid");
+  bgrid.innerHTML="";
+  if(!basket.length){
+    bgrid.innerHTML='<p class="card-sub">Ainda não há dados de cesta de compra suficientes no período.</p>';
+  }
+  basket.forEach(b=>{
+    const c=document.createElement("div"); c.className="col-4";
+    c.innerHTML=`<div class="insight"><div class="ic" style="background:rgba(58,135,229,.15)">🛍️</div>
+      <div><h4>${b.a} + ${b.b}</h4><p>Aparecem juntos em <strong style="color:var(--text-primary)">${b.pct.toFixed(0)}%</strong> dos pedidos que incluem ${b.a.toLowerCase()}.</p></div></div>`;
+    bgrid.appendChild(c);
+  });
+
+  // Operação
+  renderHeatmap("heatChart", buildHeatmap(pedidos30,storeFilter));
+  const storeData=buildStoreData(pedidos30);
+  renderBarH("storeChart", storeData, {
+    labelW:118,
+    colorFn: d => d.type==="rua" ? "var(--series-1)" : "var(--series-2)",
+    legend: [{name:"Loja de rua",color:"var(--series-1)"},{name:"Loja em ambiente parceiro",color:"var(--series-2)"}],
+  });
+  const hourly=buildHourlyProfiles(pedidos30);
+  renderHourlyProfile("hourlyChart", hourly.rua, hourly.parceiro);
+
+  // IA Preditiva — simulador de clima continua ilustrativo (sem modelo de regressão real)
+  updateDiffChart(24, bestData);
+  renderForecast("forecastChart");
+  const alerts=[
+    {sev:"warning",title:"Amanhã: 32°C previstos na região",text:"Espere alta de ~26% em bebidas geladas e itens frios na loja Pompeia. Sugerido reforçar estoque de suco e frappé."},
+    {sev:"serious",title:"Greve de metrô sinalizada para quinta-feira",text:"Lojas próximas a estações (Lapa, Higienópolis) podem ter fluxo até 15% menor no horário de pico da manhã. Lojas em parceiros (Itaú, hospitais) não devem sentir efeito relevante."},
+    {sev:"good",title:"Quinzena de pagamento em 3 dias",text:"Histórico mostra alta de 12% no ticket médio nos 2 dias após o pagamento — bom momento para promoção de itens de maior valor."},
+  ];
+  const sevColor={warning:"var(--status-warning)",serious:"var(--status-serious)",good:"var(--status-good)",critical:"var(--status-critical)"};
+  const sevIcon={warning:"⚠️",serious:"🚨",good:"✅",critical:"⛔"};
+  const alertList=document.getElementById("alertList");
+  alertList.innerHTML="";
+  alerts.forEach(a=>{
+    const div=document.createElement("div"); div.className="insight";
+    div.innerHTML=`<div class="ic" style="background:${sevColor[a.sev]}22;color:${sevColor[a.sev]}">${sevIcon[a.sev]}</div>
+      <div><h4>${a.title}</h4><p>${a.text}</p></div>`;
+    alertList.appendChild(div);
+  });
+
+  const signals=[
+    {label:"Clima e previsão do tempo", color:"var(--series-1)"},
+    {label:"Greve e mobilidade urbana", color:"var(--series-2)"},
+    {label:"Calendário de pagamento (salário, 13º, IR)", color:"var(--series-3)"},
+    {label:"Jogos de futebol e clássicos", color:"var(--series-8)"},
+    {label:"Shows e eventos da cidade", color:"var(--series-5)"},
+    {label:"Calendário escolar e universitário", color:"var(--series-4)"},
+    {label:"Obras, alagamento e qualidade do ar", color:"var(--series-6)"},
+    {label:"Tendências digitais (Google Trends)", color:"var(--series-7)"},
+    {label:"Macroeconomia (Selic, dólar, inflação)", color:"var(--series-1)"},
+    {label:"Cenário político e eleitoral", color:"var(--series-2)"},
+    {label:"Sinais hiperlocais por loja (feira, parceiro)", color:"var(--series-3)"},
+  ];
+  const chipHost=document.getElementById("signalChips");
+  chipHost.innerHTML="";
+  signals.forEach(sg=>{
+    const chip=document.createElement("span"); chip.className="chip";
+    const dot=document.createElement("span"); dot.className="chip-dot"; dot.style.background=sg.color;
+    const txt=document.createElement("span"); txt.textContent=sg.label;
+    chip.appendChild(dot); chip.appendChild(txt);
+    chipHost.appendChild(chip);
+  });
+}
+
+function updateDiffChart(temp, bestData){
+  const delta = temp-24;
+  const source = (bestData&&bestData.length? bestData.slice(0,10) : []);
+  const data = source.map(p=>({label:p.label, pct:heatSensFor(p.label)*delta*2.1})).sort((a,b)=>b.pct-a.pct);
+  renderDiffChart("diffChart", data);
+  const top=data[0], bottom=data[data.length-1];
+  const msg=document.getElementById("tempMsg");
+  if(Math.abs(delta)<1){
+    msg.textContent="Temperatura próxima da média histórica — sem desvio relevante de demanda esperado.";
+  } else if(delta>0){
+    msg.textContent=`Com ${temp}°C previstos, ${top.label.toLowerCase()} deve vender ${top.pct.toFixed(0)}% mais, enquanto ${bottom.label.toLowerCase()} tende a cair ${Math.abs(bottom.pct).toFixed(0)}%.`;
+  } else {
+    msg.textContent=`Com ${temp}°C previstos, ${top.label.toLowerCase()} deve vender ${top.pct.toFixed(0)}% mais, enquanto ${bottom.label.toLowerCase()} tende a cair ${Math.abs(bottom.pct).toFixed(0)}%.`;
+  }
+  document.getElementById("tempReadout").textContent=temp+"°C";
+}
+
+/* ============================================================
+   WIRING
+   ============================================================ */
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".tabpanel").forEach(p=>p.classList.remove("active"));
+    document.getElementById("tab-"+btn.dataset.tab).classList.add("active");
+  });
+});
+
+document.querySelectorAll(".tbl-toggle").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const host=document.getElementById(btn.dataset.target);
+    const canvas=host.querySelector(".chart-canvas");
+    const table=host.querySelector(".chart-table");
+    const showingTable = table.style.display==="table";
+    table.style.display = showingTable? "none":"table";
+    canvas.style.display = showingTable? "block":"none";
+    btn.textContent = showingTable? "Ver tabela":"Ver gráfico";
+  });
+});
+
+document.getElementById("tempSlider").addEventListener("input",(e)=>{
+  updateDiffChart(parseInt(e.target.value,10), CURRENT_BEST);
+});
+
+let ALL90=[];
+document.querySelectorAll("#presetRow button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll("#presetRow button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const days=parseInt(btn.dataset.days,10);
+    const storeLabel=CURRENT_STORE_FILTER||"todas as lojas";
+    document.getElementById("revSub").textContent=`Últimos ${days} dias · ${storeLabel}`;
+    renderLineChart("revChart", buildDailyRevenue(ALL90, days, CURRENT_STORE_FILTER));
+  });
+});
+
+const filialSelect=document.getElementById("filialSelect");
+filialSelect.addEventListener("change", ()=>{
+  CURRENT_STORE_FILTER = filialSelect.value==="todas" ? null : filialSelect.value;
+  renderAll(ALL90, CURRENT_STORE_FILTER);
+});
+
+// monta o dropdown a partir dos nomes reais de nomeFilial encontrados nos dados —
+// a lista fixa (STORES_RUA/STORES_PARCEIRO) só serve de referência pra classificar
+// rua x parceiro e avisar quando aparece uma loja nova/desconhecida
+function populateStoreFilter(all90){
+  const realStores=new Set();
+  all90.forEach(r=>Object.keys(r.porLoja||{}).forEach(n=>realStores.add(n)));
+
+  const conhecidas=new Set([...STORES_RUA,...STORES_PARCEIRO].map(normalizeNomeFilial));
+  const novas=[...realStores].filter(n=>!conhecidas.has(normalizeNomeFilial(n)));
+  if(novas.length) console.warn("Lojas encontradas nos dados fora da lista conhecida (classificadas como 'rua' por padrão — confirme se está certo):", novas);
+
+  const rua=[], parceiro=[];
+  [...realStores].sort((a,b)=>a.localeCompare(b,"pt-BR")).forEach(name=>{
+    (classifyStore(name)==="parceiro"?parceiro:rua).push(name);
+  });
+
+  filialSelect.querySelectorAll("optgroup").forEach(og=>og.remove());
+  const ogRua=document.createElement("optgroup"); ogRua.label="Lojas de rua";
+  rua.forEach(name=>{ const opt=document.createElement("option"); opt.value=name; opt.textContent=name; ogRua.appendChild(opt); });
+  filialSelect.appendChild(ogRua);
+  const ogParceiro=document.createElement("optgroup"); ogParceiro.label="Lojas em ambientes parceiros";
+  parceiro.forEach(name=>{ const opt=document.createElement("option"); opt.value=name; opt.textContent=name; ogParceiro.appendChild(opt); });
+  filialSelect.appendChild(ogParceiro);
+
+  const todasOpt=filialSelect.querySelector('option[value="todas"]');
+  if(todasOpt) todasOpt.textContent=`Todas as lojas (${realStores.size})`;
+  document.getElementById("filterHint").textContent=`Base: ${realStores.size} lojas (${rua.length} de rua + ${parceiro.length} em parceiros) · 1+ ano de histórico por totem`;
+}
+
+const themeBtn=document.getElementById("themeToggle");
+themeBtn.addEventListener("click",()=>{
+  const html=document.documentElement;
+  const isDark=html.getAttribute("data-theme")==="dark";
+  html.setAttribute("data-theme", isDark? "light":"dark");
+  themeBtn.textContent = isDark? "🌙":"☀️";
+});
+
+async function boot(){
+  const fatEl=document.getElementById("kpi-fat");
+  fatEl.innerHTML='<p class="card-sub">Carregando dados do Firestore…</p>';
+  try{
+    ALL90 = await fetchResumos(90);
+    if(!ALL90.length) console.warn("Nenhum documento em resumo_diario nos últimos 90 dias — rode a Cloud Function backfillResumoDiario primeiro.");
+    populateStoreFilter(ALL90);
+    renderAll(ALL90, CURRENT_STORE_FILTER);
+  }catch(err){
+    console.error("Erro ao carregar resumo_diario:", err);
+    fatEl.innerHTML='<p class="card-sub">Erro ao carregar dados do Firestore. Veja o console (F12) — se for erro de índice, o link para criá-lo aparece lá.</p>';
+  }
+}
+boot();
+window.addEventListener("resize", ()=>{});
+</script>
+</body>
+</html>
